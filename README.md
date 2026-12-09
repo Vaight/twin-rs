@@ -1,5 +1,5 @@
 # <p align="center">TWIN</p>
-<p align="center">(T)erminal (WIN)dows &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; <b>Prototype p1.0</b> &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; NO-AI  &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; Vaight</p><hr>
+<p align="center">(T)erminal (WIN)dows &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; <b>Prototype 0.0.1</b> &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; NO-AI  &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; Vaight</p><hr>
 
 ### General Info...
 
