@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "larp-rs"
-version = "0.1.0"
+name = "twin-rs"
+version = "0.0.1"
