@@ -99,6 +99,7 @@ fn main() -> io::Result<()> {
     let mut winman = WindowManager::new();
     let mut api = Api::new(); //also launches api
     input::init();
+    api.init();
     let wg_test = winman.create_group(WindowGroup {
         display_name: " TestWindow ".to_string(),
         border_fg: ColorRGB {
