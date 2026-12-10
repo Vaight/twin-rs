@@ -11,10 +11,17 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use crate::linebuffer::ColorRGB;
+use crate::windows::WindowGroup;
+use crate::windows::WindowManager;
+use crate::windows::WindowPoint;
 
 const TARGET_FPS: u32 = 60;
 
-fn render_loop(renderer: &mut Renderer, inp: &mut Input) -> io::Result<()> {
+fn render_loop(
+    renderer: &mut Renderer,
+    inp: &mut Input,
+    winman: &mut WindowManager,
+) -> io::Result<()> {
     let frame_duration = Duration::from_secs(1) / TARGET_FPS;
     let mut tick: u64 = 0;
     loop {
@@ -24,6 +31,27 @@ fn render_loop(renderer: &mut Renderer, inp: &mut Input) -> io::Result<()> {
             break;
         }
         renderer.clear();
+
+        for win in winman.get_windows() {
+            renderer.push(RenderObj::Window(Window {
+                outline: Outline {
+                    start: Point {
+                        x: win.position.x,
+                        y: win.position.y,
+                    },
+                    end: Point {
+                        x: win.position.x + win.width,
+                        y: win.position.y + win.height,
+                    },
+                    color: win.win_group.border_fg,
+                    bg_color: win.win_group.border_bg,
+                },
+                title: win.win_group.display_name.to_string(),
+                color: win.win_group.title_fg,
+                bg_color: win.win_group.title_bg,
+            }));
+        }
+
         renderer.push(RenderObj::Point(Point {
             x: inp.mouse_x,
             y: inp.mouse_y,
@@ -48,6 +76,7 @@ fn render_loop(renderer: &mut Renderer, inp: &mut Input) -> io::Result<()> {
             color: ColorRGB::WHITE,
             bg_color: ColorRGB::BLACK,
         }));
+
         renderer.update()?;
         thread::sleep(frame_duration.saturating_sub(start.elapsed()));
     }
@@ -58,9 +87,17 @@ fn render_loop(renderer: &mut Renderer, inp: &mut Input) -> io::Result<()> {
 fn main() -> io::Result<()> {
     let mut renderer = Renderer::new();
     let mut inp = Input::new();
+    let mut winman = WindowManager::new();
     input::init();
+    winman.create_window(WindowPoint{x:2, y:2}, 40, 15, WindowGroup{
+        display_name: " TestWindow ".to_string(),
+        border_fg: ColorRGB { r:255, g:255, b:255 },
+        border_bg: ColorRGB { r:50, g:50, b:50 },
+        title_fg: ColorRGB { r:0, g:255, b:0 },
+        title_bg: ColorRGB { r:0, g:75, b:0 },
+    });
     render::initialize()?;
-    let result = render_loop(&mut renderer, &mut inp);
+    let result = render_loop(&mut renderer, &mut inp, &mut winman);
     input::cleanup()?;
     render::cleanup()?;
     return result;
