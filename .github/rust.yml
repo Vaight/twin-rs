@@ -1,0 +1,17 @@
+name: Rust CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: alpine-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: cargo build --verbose
+      - run: cargo test --verbose
+      - uses: actions/upload-artifact@v4
+  with:
+    name: twin-rs
+    path: target/debug/twin-rs
