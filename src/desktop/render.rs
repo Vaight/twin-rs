@@ -1,9 +1,7 @@
 // for rendering, the origin (0,0) is located at the top left.
 
 use crossterm::{
-    QueueableCommand,
-    cursor::{self},
-    style::{self, Stylize},
+    QueueableCommand, cursor::{self}, style::{self, Stylize}, terminal,
 };
 use std::io::{self, Write};
 
@@ -186,7 +184,7 @@ fn queue_line(out: &mut impl Write, line: &Line) -> io::Result<()> {
 }
 
 pub fn get_term_size() -> (u16, u16) {
-    return get_term_size();
+    crossterm::terminal::size().unwrap_or((0, 0))
 }
 pub fn get_term_width() -> u16 {
     get_term_size().0
