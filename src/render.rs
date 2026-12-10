@@ -1,9 +1,14 @@
+use crate::linebuffer::ColorRGB;
 use crate::linebuffer::Linebuffer;
+use crate::linebuffer::CharPixel;
 use crossterm::{ExecutableCommand, QueueableCommand, cursor, style, terminal};
 use std::io::{self, Write};
 
-const TMPFILL: char = '#';
-const TMPBGCHAR: char = ' ';
+const TMPFILL: CharPixel = CharPixel {
+    char: '#',
+    color: ColorRGB::new(255,0,0),
+};
+const TMPBGCHAR: CharPixel = CharPixel::BLANK;
 
 pub struct Point {
     pub x: u16,
@@ -24,6 +29,7 @@ pub struct Outline {
 pub struct Text {
     pub pos: Point,
     pub string: String,
+    pub color: ColorRGB,
 }
 
 pub enum RenderObj {
@@ -116,10 +122,15 @@ pub fn cleanup() -> io::Result<()> {
 }
 
 fn draw_point(buffer: &mut Linebuffer, p: &Point) {
-    buffer.set(p.x, p.y, TMPFILL);
+    buffer.set_with_color(p.x, p.y, TMPFILL.char, TMPFILL.color);
 }
 fn draw_text(buffer: &mut Linebuffer, t: &Text) {
-    buffer.write_str(t.pos.x, t.pos.y, &t.string);
+    buffer.write_str(
+        t.pos.x,
+        t.pos.y,
+        &t.string,
+        t.color,
+    );
 }
 fn draw_rect(buffer: &mut Linebuffer, rect: &Rect) {
     let x_min = rect.start.x.min(rect.end.x);
@@ -140,9 +151,9 @@ fn draw_outline(buffer: &mut Linebuffer, rect: &Outline) {
         buffer.fill_row(y_max, x_min, x_max, TMPFILL);
     }
     for y in (u32::from(y_min) + 1)..u32::from(y_max) {
-        buffer.set(x_min, y as u16, TMPFILL);
+        buffer.set_with_color(x_min, y as u16, TMPFILL.char, TMPFILL.color);
         if x_max != x_min {
-            buffer.set(x_max, y as u16, TMPFILL);
+            buffer.set_with_color(x_max, y as u16, TMPFILL.char, TMPFILL.color);
         }
     }
 }
@@ -157,7 +168,7 @@ fn draw_line(buffer: &mut Linebuffer, line: &Line) {
     let sy = if y < y_end { 1 } else { -1 };
     let mut err = dx + dy;
     loop {
-        buffer.set(x as u16, y as u16, TMPFILL);
+        buffer.set_with_color(x as u16, y as u16, TMPFILL.char, TMPFILL.color);
         if x == x_end && y == y_end {
             break;
         }
