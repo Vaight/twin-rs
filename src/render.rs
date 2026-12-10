@@ -1,12 +1,12 @@
+use crate::linebuffer::CharPixel;
 use crate::linebuffer::ColorRGB;
 use crate::linebuffer::Linebuffer;
-use crate::linebuffer::CharPixel;
 use crossterm::{ExecutableCommand, QueueableCommand, cursor, style, terminal};
 use std::io::{self, Write};
 
 const TMPFILL: CharPixel = CharPixel {
     char: '#',
-    color: ColorRGB::new(255,0,0),
+    color: ColorRGB::new(255, 0, 0),
 };
 const TMPBGCHAR: CharPixel = CharPixel::BLANK;
 
@@ -31,6 +31,10 @@ pub struct Text {
     pub string: String,
     pub color: ColorRGB,
 }
+pub struct Window {
+    pub outline: Outline,
+    pub title: String,
+}
 
 pub enum RenderObj {
     Point(Point),
@@ -38,6 +42,7 @@ pub enum RenderObj {
     Rect(Rect),
     Outline(Outline),
     Text(Text),
+    Window(Window),
 }
 
 pub struct Renderer {
@@ -76,6 +81,7 @@ impl Renderer {
                 RenderObj::Rect(r) => draw_rect(&mut self.linebuffer, r),
                 RenderObj::Outline(o) => draw_outline(&mut self.linebuffer, o),
                 RenderObj::Text(t) => draw_text(&mut self.linebuffer, t),
+                RenderObj::Window(w) => draw_window(&mut self.linebuffer, w),
             }
         }
         let mut out = io::BufWriter::new(io::stdout().lock());
@@ -125,12 +131,7 @@ fn draw_point(buffer: &mut Linebuffer, p: &Point) {
     buffer.set_with_color(p.x, p.y, TMPFILL.char, TMPFILL.color);
 }
 fn draw_text(buffer: &mut Linebuffer, t: &Text) {
-    buffer.write_str(
-        t.pos.x,
-        t.pos.y,
-        &t.string,
-        t.color,
-    );
+    buffer.write_str(t.pos.x, t.pos.y, &t.string, t.color);
 }
 fn draw_rect(buffer: &mut Linebuffer, rect: &Rect) {
     let x_min = rect.start.x.min(rect.end.x);
@@ -157,6 +158,28 @@ fn draw_outline(buffer: &mut Linebuffer, rect: &Outline) {
         }
     }
 }
+fn draw_window(buffer: &mut Linebuffer, win: &Window) {
+    let x_min = &win.outline.start.x.min(win.outline.end.x);
+    let x_max = &win.outline.start.x.max(win.outline.end.x);
+    let y_min = &win.outline.start.y.min(win.outline.end.y);
+    let y_max = &win.outline.start.y.max(win.outline.end.y);
+    draw_outline(buffer, &win.outline);
+    let mut ct: u8 = 0;
+    for c in win.title.chars() {
+        buffer.set_with_color(
+            win.outline.start.x + 2 + (ct as u16),
+            win.outline.start.y,
+            c,
+            ColorRGB::WHITE,
+        );
+        ct += 1;
+    }
+    buffer.fill_row(*y_min, x_max.saturating_sub(8), x_max.saturating_sub(2), CharPixel::BLANK);
+    buffer.set_with_color(x_max.saturating_sub(3), *y_min, '\u{2715}', ColorRGB::WHITE);
+    buffer.set_with_color(x_max.saturating_sub(5), *y_min, '\u{25A1}', ColorRGB::WHITE);
+    buffer.set_with_color(x_max.saturating_sub(7), *y_min, '-', ColorRGB::WHITE);
+}
+
 fn draw_line(buffer: &mut Linebuffer, line: &Line) {
     let mut x = i32::from(line.start.x);
     let mut y = i32::from(line.start.y);

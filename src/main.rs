@@ -21,12 +21,15 @@ fn render_loop(renderer: &mut Renderer, inp: &mut Input) -> io::Result<()> {
             break;
         }
         renderer.clear();
-        renderer.push(RenderObj::Rect(Rect {
-            start: Point {
-                x: inp.mouse_x,
-                y: inp.mouse_y,
+        renderer.push(RenderObj::Window(Window {
+            outline: Outline {
+                start: Point { x: 4, y: 2 },
+                end: Point {
+                    x: inp.mouse_x,
+                    y: inp.mouse_y,
+                },
             },
-            end: Point { x: 0, y: 0 },
+            title: String::from(" poopy fart "),
         }));
         renderer.update()?;
         thread::sleep(frame_duration.saturating_sub(start.elapsed()));

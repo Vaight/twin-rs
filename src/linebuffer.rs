@@ -25,6 +25,12 @@ pub struct CharPixel {
     pub color: ColorRGB,
 }
 impl CharPixel {
+    pub const fn new(c: char, color: ColorRGB) -> Self {
+        Self {
+            char: c,
+            color: color,
+        }
+    }
     pub const BLANK: Self = Self {
         char: ' ',
         color: ColorRGB::BLACK,
