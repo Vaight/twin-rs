@@ -1,8 +1,8 @@
 // for rendering, the origin (0,0) is located at the top left.
 
 use std::io::{self, Write};
+use terminal_size::{terminal_size, Height, Width};
 
-#[derive(Clone, Copy)]
 pub struct Point { // point at pos x, y
     pub x : u16,
     pub y : u16,
@@ -13,7 +13,6 @@ pub struct Line { // line from start point to end point
     pub end : Point,
 }
 
-#[derive(Clone, Copy)]
 pub struct Rect { // rectangle from start point to end point
     pub start : Point,
     pub end : Point,
@@ -39,12 +38,17 @@ pub enum RenderObj {
 
 pub struct Renderer {
     pipeline: Vec<RenderObj>, // fat list of objects. implicitly objects later in the list get drawn on top.
+    pub wallpaper : Rect,
 }
 
 impl Renderer { // renderer implementation
 
     pub fn new() -> Self { // initializer
         Self {
+            wallpaper: Rect {
+                start: Point {x:0, y:0},
+                end: Point {x:0, y:0},
+            },
             pipeline: Vec::new(),
         }
     }
@@ -60,6 +64,7 @@ impl Renderer { // renderer implementation
     pub fn update(&self) -> io::Result<()> { // draw objects in list
         let mut out = io::BufWriter::new(io::stdout().lock());
         write!(out, "\x1B[2J\x1B[H")?;
+        render_rect(&mut out, &self.wallpaper)?;
         for render_obj in &self.pipeline {
             match render_obj {
                 RenderObj::Point(p) => render_point(&mut out, p)?,
@@ -179,4 +184,29 @@ fn render_line(out: &mut impl Write, line: &Line) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+pub fn get_term_size() -> (u16, u16) {
+    match terminal_size() {
+        Some((Width(w), Height(h))) => {
+            (w, h)
+        },
+        None => {
+            (0, 0)
+        }
+    }
+}
+pub fn get_term_width() -> u16 {
+    get_term_size().0
+}
+pub fn get_term_height() -> u16 {
+    get_term_size().1
+}
+
+pub fn get_term_size_as_point() -> Point {
+    let size = get_term_size();
+    return Point {
+        x: size.0,
+        y: size.1
+    }
 }
