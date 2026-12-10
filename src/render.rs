@@ -58,18 +58,21 @@ pub enum RenderObj {
 pub struct Renderer {
     pipeline: Vec<RenderObj>,
     linebuffer: Linebuffer,
-    pub wallpaper: Outline,
+    pub taskbar: Outline,
 }
 
 impl Renderer {
     pub fn new() -> Self {
         let (width, height) = get_term_size();
         Self {
-            wallpaper: Outline {
-                start: Point { x: 0, y: 0 },
-                end: Point { x: 0, y: 0 },
-                color: ColorRGB::WHITE,
-                bg_color: ColorRGB::new(100, 100, 100),
+            taskbar: Outline {
+                start: Point { x: 4, y: height.saturating_sub(1) },
+                end: Point {
+                    x: width.saturating_sub(5),
+                    y: height.saturating_sub(3),
+                },
+                color: ColorRGB::new(100,100,255),
+                bg_color: ColorRGB::BLACK,
             },
             pipeline: Vec::new(),
             linebuffer: Linebuffer::new(width, height),
@@ -85,7 +88,10 @@ impl Renderer {
         let (width, height) = terminal::size()?;
         self.linebuffer.resize(width, height);
         self.linebuffer.fill(TMPBGCHAR);
-        draw_outline(&mut self.linebuffer, &self.wallpaper);
+        self.taskbar.start.y = height.saturating_sub(1);
+        self.taskbar.end.x = width.saturating_sub(5);
+        self.taskbar.end.y = height.saturating_sub(3);
+        draw_outline(&mut self.linebuffer, &self.taskbar);
         for render_obj in &self.pipeline {
             match render_obj {
                 RenderObj::Point(p) => draw_point(&mut self.linebuffer, p),

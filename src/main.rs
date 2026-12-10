@@ -25,7 +25,7 @@ fn render_loop(renderer: &mut Renderer, inp: &mut Input) -> io::Result<()> {
         renderer.clear();
         renderer.push(RenderObj::Window(Window {
             outline: Outline {
-                start: Point { x: 4, y: 2 },
+                start: Point { x: 6, y: 4 },
                 end: Point {
                     x: inp.mouse_x,
                     y: inp.mouse_y,
