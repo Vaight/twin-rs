@@ -82,9 +82,12 @@ fn render_loop(
         }));
 
         renderer.update()?;
+
+        tick+=1;
+        renderer.tickref = tick;
+
         thread::sleep(frame_duration.saturating_sub(start.elapsed()));
     }
-
     Ok(())
 }
 

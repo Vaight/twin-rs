@@ -57,26 +57,22 @@ pub enum RenderObj {
 }
 
 pub struct Renderer {
+    pub tickref: u64,
     pipeline: Vec<RenderObj>,
     linebuffer: Linebuffer,
-    pub taskbar: Outline,
+    header_text: Text,
 }
 
 impl Renderer {
     pub fn new() -> Self {
         let (width, height) = get_term_size();
         Self {
-            taskbar: Outline {
-                start: Point {
-                    x: 4,
-                    y: height.saturating_sub(1),
-                },
-                end: Point {
-                    x: width.saturating_sub(5),
-                    y: height.saturating_sub(3),
-                },
-                color: ColorRGB::new(100, 100, 255),
-                bg_color: ColorRGB::BLACK,
+            tickref: 0,
+            header_text: Text {
+                pos: Point {x:0, y:0},
+                string: "".to_string(),
+                color: ColorRGB::WHITE,
+                bg_color: ColorRGB::BLACK
             },
             pipeline: Vec::new(),
             linebuffer: Linebuffer::new(width, height),
@@ -92,10 +88,13 @@ impl Renderer {
         let (width, height) = terminal::size()?;
         self.linebuffer.resize(width, height);
         self.linebuffer.fill(TMPBGCHAR);
-        self.taskbar.start.y = height.saturating_sub(1);
-        self.taskbar.end.x = width.saturating_sub(5);
-        self.taskbar.end.y = height.saturating_sub(3);
-        draw_outline(&mut self.linebuffer, &self.taskbar);
+        let tmptck = self.tickref;
+        self.header_text.string = format!("twin-rs prototype 0.0.2 - {width}x{height} term - {tmptck} ticks").to_string();
+        self.header_text.pos = Point {
+            x:width/2 - get_text_length(&self.header_text)/2, y:0
+        };
+        draw_text(&mut self.linebuffer, &self.header_text);
+
         for render_obj in &self.pipeline {
             match render_obj {
                 RenderObj::Point(p) => draw_point(&mut self.linebuffer, p),
@@ -147,6 +146,10 @@ pub fn cleanup() -> io::Result<()> {
         .queue(cursor::Show)?
         .queue(terminal::LeaveAlternateScreen)?;
     return out.flush();
+}
+
+fn get_text_length(txt: &Text) -> u16 {
+    return txt.string.len() as u16;
 }
 
 fn draw_point(buffer: &mut Linebuffer, p: &Point) {
