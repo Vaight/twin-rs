@@ -23,19 +23,9 @@ fn render_loop(renderer: &mut Renderer, inp: &mut Input) -> io::Result<()> {
             break;
         }
         renderer.clear();
-        renderer.push(RenderObj::Window(Window {
-            outline: Outline {
-                start: Point { x: 6, y: 4 },
-                end: Point {
-                    x: inp.mouse_x,
-                    y: inp.mouse_y,
-                },
-                color: ColorRGB::WHITE,
-                bg_color: ColorRGB::new(100, 100, 100),
-            },
-            title: String::from(" poopy fart "),
-            color: ColorRGB::new(0, 255, 0),
-            bg_color: ColorRGB::new(100, 100, 100),
+        renderer.push(RenderObj::Point(Point {
+            x: inp.mouse_x,
+            y: inp.mouse_y,
         }));
         renderer.update()?;
         thread::sleep(frame_duration.saturating_sub(start.elapsed()));
