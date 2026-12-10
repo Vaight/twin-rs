@@ -1,3 +1,4 @@
+use crate::windows::{WindowManager, WindowPoint};
 use crossterm::{
     ExecutableCommand,
     event::{
@@ -8,6 +9,13 @@ use crossterm::{
 };
 use std::io::{self};
 use std::time::Duration;
+use uuid::Uuid;
+
+struct WindowDrag {
+    uuid: Uuid,
+    offset_x: u16,
+    offset_y: u16,
+}
 
 pub struct Input {
     pub mouse_x: u16,
@@ -15,6 +23,7 @@ pub struct Input {
     pub left_mouse: bool,
     pub right_mouse: bool,
     pub should_exit: bool,
+    window_drag: Option<WindowDrag>,
 }
 
 impl Input {
@@ -25,9 +34,55 @@ impl Input {
             left_mouse: false,
             right_mouse: false,
             should_exit: false,
+            window_drag: None,
         }
     }
-    pub fn update(&mut self) -> io::Result<()> {
+    fn handle_window_drag(&mut self, manager: &mut WindowManager, kind: MouseEventKind) {
+        match kind {
+            MouseEventKind::Down(MouseButton::Left) => {
+                self.window_drag = None;
+                let uuid = manager.get_window_at(self.mouse_x, self.mouse_y);
+                if uuid == Uuid::max() {
+                    return;
+                }
+                let window = manager.get_window_by_uuid(uuid);
+                if window.win_uuid == Uuid::max() {
+                    self.window_drag = None;
+                    return;
+                }
+                if self.mouse_y == window.position.y {
+                    self.window_drag = Some(WindowDrag {
+                        uuid,
+                        offset_x: self.mouse_x - window.position.x,
+                        offset_y: self.mouse_y - window.position.y,
+                    });
+                }
+                manager.bring_to_front(uuid);
+            }
+            MouseEventKind::Drag(MouseButton::Left) => {
+                if let Some(drag) = &self.window_drag {
+                    let window = manager.get_window_by_uuid(drag.uuid);
+                    if window.win_uuid == Uuid::max() {
+                        self.window_drag = None;
+                        return;
+                    }
+                    if let Ok((term_width, term_height)) = terminal::size() {
+                        let desktop_height = term_height.saturating_sub(1);
+                        let max_x = term_width.saturating_sub(window.width);
+                        let max_y = desktop_height.saturating_sub(window.height);
+                        let x = self.mouse_x.saturating_sub(drag.offset_x).min(max_x);
+                        let y = self.mouse_y.saturating_sub(drag.offset_y).min(max_y);
+                        manager.move_window(drag.uuid, WindowPoint { x, y });
+                    }
+                }
+            }
+            MouseEventKind::Up(MouseButton::Left) => {
+                self.window_drag = None;
+            }
+            _ => {}
+        }
+    }
+    pub fn update(&mut self, manager: &mut WindowManager) -> io::Result<()> {
         while event::poll(Duration::ZERO)? {
             match event::read()? {
                 Event::Mouse(mouse) => {
@@ -48,6 +103,7 @@ impl Input {
                         }
                         _ => {}
                     }
+                    self.handle_window_drag(manager, mouse.kind);
                 }
                 Event::Key(key) => {
                     if key.kind == KeyEventKind::Press && key.code == KeyCode::Esc {
@@ -57,7 +113,7 @@ impl Input {
                 _ => {}
             }
         }
-        return Ok(());
+        Ok(())
     }
 }
 

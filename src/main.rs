@@ -26,7 +26,7 @@ fn render_loop(
     let mut tick: u64 = 0;
     loop {
         let start = Instant::now();
-        inp.update()?;
+        inp.update(winman)?;
         if inp.should_exit {
             break;
         }
@@ -89,13 +89,26 @@ fn main() -> io::Result<()> {
     let mut inp = Input::new();
     let mut winman = WindowManager::new();
     input::init();
-    winman.create_window(WindowPoint{x:2, y:2}, 40, 15, WindowGroup{
-        display_name: " TestWindow ".to_string(),
-        border_fg: ColorRGB { r:255, g:255, b:255 },
-        border_bg: ColorRGB { r:50, g:50, b:50 },
-        title_fg: ColorRGB { r:0, g:255, b:0 },
-        title_bg: ColorRGB { r:0, g:75, b:0 },
-    });
+    winman.create_window(
+        WindowPoint { x: 2, y: 2 },
+        40,
+        15,
+        WindowGroup {
+            display_name: " TestWindow ".to_string(),
+            border_fg: ColorRGB {
+                r: 255,
+                g: 255,
+                b: 255,
+            },
+            border_bg: ColorRGB {
+                r: 50,
+                g: 50,
+                b: 50,
+            },
+            title_fg: ColorRGB { r: 0, g: 255, b: 0 },
+            title_bg: ColorRGB { r: 0, g: 75, b: 0 },
+        },
+    );
     render::initialize()?;
     let result = render_loop(&mut renderer, &mut inp, &mut winman);
     input::cleanup()?;
