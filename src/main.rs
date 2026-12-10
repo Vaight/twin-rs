@@ -1,6 +1,7 @@
 mod input;
 mod linebuffer;
 mod render;
+mod windows;
 
 use input::Input;
 use render::*;
