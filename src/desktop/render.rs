@@ -67,14 +67,14 @@ impl Renderer { // renderer implementation
     pub fn update(&self) -> io::Result<()> { // draw objects in list
         let mut out = io::BufWriter::new(io::stdout().lock());
         write!(out, "\x1B[2J\x1B[H")?;
-        render_outline(&mut out, &self.wallpaper)?;
+        queue_outline(&mut out, &self.wallpaper)?;
         for render_obj in &self.pipeline {
             match render_obj {
-                RenderObj::Point(p) => render_point(&mut out, p)?,
-                RenderObj::Line(l) => render_line(&mut out, l)?,
-                RenderObj::Rect(r) => render_rect(&mut out, r)?,
-                RenderObj::Outline(o) => render_outline(&mut out, o)?,
-                RenderObj::Text(t) => render_text(&mut out, t)?,
+                RenderObj::Point(p) => queue_point(&mut out, p)?,
+                RenderObj::Line(l) => queue_line(&mut out, l)?,
+                RenderObj::Rect(r) => queue_rect(&mut out, r)?,
+                RenderObj::Outline(o) => queue_outline(&mut out, o)?,
+                RenderObj::Text(t) => queue_text(&mut out, t)?,
             }
         }
         out.flush()
@@ -89,7 +89,7 @@ pub fn enter_altscreen() { print!("\x1B[?1049h"); }
 pub fn exit_altscreen() { print!("\x1B[?1049l"); }
 
 // draw a singular point
-fn render_point(out: &mut impl Write, p: &Point) -> io::Result<()> {
+fn queue_point(out: &mut impl Write, p: &Point) -> io::Result<()> {
     out
         .queue(cursor::MoveTo(p.x, p.y))?
         .queue(style::PrintStyledContent("#".white()))?
@@ -98,7 +98,7 @@ fn render_point(out: &mut impl Write, p: &Point) -> io::Result<()> {
 }
 
 // draw text at a point
-fn render_text(out: &mut impl Write, t: &Text) -> io::Result<()> {
+fn queue_text(out: &mut impl Write, t: &Text) -> io::Result<()> {
     out
         .queue(cursor::MoveTo(t.pos.x, t.pos.y))?
         .queue(style::Print("fix this"))? // t.string cant be moved
@@ -107,7 +107,7 @@ fn render_text(out: &mut impl Write, t: &Text) -> io::Result<()> {
 }
 
 // draw a rectange between two points (corners)
-fn render_rect(out: &mut impl Write, rect: &Rect) -> io::Result<()> {
+fn queue_rect(out: &mut impl Write, rect: &Rect) -> io::Result<()> {
     let x_min = rect.start.x.min(rect.end.x);
     let x_max = rect.start.x.max(rect.end.x);
     let y_min = rect.start.y.min(rect.end.y);
@@ -124,7 +124,7 @@ fn render_rect(out: &mut impl Write, rect: &Rect) -> io::Result<()> {
 }
 
 // draw a hollow rectangle between two points (corners)
-fn render_outline(out: &mut impl Write, rect: &Outline) -> io::Result<()> {
+fn queue_outline(out: &mut impl Write, rect: &Outline) -> io::Result<()> {
     let x_min = rect.start.x.min(rect.end.x);
     let x_max = rect.start.x.max(rect.end.x);
     let y_min = rect.start.y.min(rect.end.y);
@@ -143,7 +143,7 @@ fn render_outline(out: &mut impl Write, rect: &Outline) -> io::Result<()> {
 }
 
 // draw line between two points (bresenham alg)
-fn render_line(out: &mut impl Write, line: &Line) -> io::Result<()> {
+fn queue_line(out: &mut impl Write, line: &Line) -> io::Result<()> {
     let mut x = i32::from(line.start.x);
     let mut y = i32::from(line.start.y);
     let x_end = i32::from(line.end.x);
