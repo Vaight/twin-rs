@@ -1,0 +1,185 @@
+use crate::linebuffer::Linebuffer;
+use crossterm::{ExecutableCommand, QueueableCommand, cursor, style, terminal};
+use std::io::{self, Write};
+
+const TMPFILL: char = '#';
+const TMPBGCHAR: char = ' ';
+
+pub struct Point {
+    pub x: u16,
+    pub y: u16,
+}
+pub struct Line {
+    pub start: Point,
+    pub end: Point,
+}
+pub struct Rect {
+    pub start: Point,
+    pub end: Point,
+}
+pub struct Outline {
+    pub start: Point,
+    pub end: Point,
+}
+pub struct Text {
+    pub pos: Point,
+    pub string: String,
+}
+
+pub enum RenderObj {
+    Point(Point),
+    Line(Line),
+    Rect(Rect),
+    Outline(Outline),
+    Text(Text),
+}
+
+pub struct Renderer {
+    pipeline: Vec<RenderObj>,
+    linebuffer: Linebuffer,
+    pub wallpaper: Outline,
+}
+
+impl Renderer {
+    pub fn new() -> Self {
+        let (width, height) = get_term_size();
+        Self {
+            wallpaper: Outline {
+                start: Point { x: 0, y: 0 },
+                end: Point { x: 0, y: 0 },
+            },
+            pipeline: Vec::new(),
+            linebuffer: Linebuffer::new(width, height),
+        }
+    }
+    pub fn push(&mut self, render_obj: RenderObj) {
+        self.pipeline.push(render_obj);
+    }
+    pub fn clear(&mut self) {
+        self.pipeline.clear();
+    }
+    pub fn update(&mut self) -> io::Result<()> {
+        let (width, height) = terminal::size()?;
+        self.linebuffer.resize(width, height);
+        self.linebuffer.fill(TMPBGCHAR);
+        draw_outline(&mut self.linebuffer, &self.wallpaper);
+        for render_obj in &self.pipeline {
+            match render_obj {
+                RenderObj::Point(p) => draw_point(&mut self.linebuffer, p),
+                RenderObj::Line(l) => draw_line(&mut self.linebuffer, l),
+                RenderObj::Rect(r) => draw_rect(&mut self.linebuffer, r),
+                RenderObj::Outline(o) => draw_outline(&mut self.linebuffer, o),
+                RenderObj::Text(t) => draw_text(&mut self.linebuffer, t),
+            }
+        }
+        let mut out = io::BufWriter::new(io::stdout().lock());
+        out.queue(style::ResetColor)?;
+        self.linebuffer.draw(&mut out)?;
+        return out.flush();
+    }
+}
+
+pub fn disable_line_wrap() -> io::Result<()> {
+    io::stdout().execute(terminal::DisableLineWrap)?;
+    return Ok(());
+}
+pub fn enable_line_wrap() -> io::Result<()> {
+    io::stdout().execute(terminal::EnableLineWrap)?;
+    return Ok(());
+}
+pub fn enter_altscreen() -> io::Result<()> {
+    io::stdout().execute(terminal::EnterAlternateScreen)?;
+    return Ok(());
+}
+pub fn exit_altscreen() -> io::Result<()> {
+    io::stdout().execute(terminal::LeaveAlternateScreen)?;
+    return Ok(());
+}
+
+pub fn initialize() -> io::Result<()> {
+    let mut out = io::stdout().lock();
+    out.queue(terminal::EnterAlternateScreen)?
+        .queue(terminal::DisableLineWrap)?
+        .queue(cursor::Hide)?
+        .queue(terminal::Clear(terminal::ClearType::All))?
+        .queue(cursor::MoveTo(0, 0))?;
+    return out.flush();
+}
+
+pub fn cleanup() -> io::Result<()> {
+    let mut out = io::stdout().lock();
+    out.queue(style::ResetColor)?
+        .queue(terminal::EnableLineWrap)?
+        .queue(cursor::Show)?
+        .queue(terminal::LeaveAlternateScreen)?;
+    return out.flush();
+}
+
+fn draw_point(buffer: &mut Linebuffer, p: &Point) {
+    buffer.set(p.x, p.y, TMPFILL);
+}
+fn draw_text(buffer: &mut Linebuffer, t: &Text) {
+    buffer.write_str(t.pos.x, t.pos.y, &t.string);
+}
+fn draw_rect(buffer: &mut Linebuffer, rect: &Rect) {
+    let x_min = rect.start.x.min(rect.end.x);
+    let x_max = rect.start.x.max(rect.end.x);
+    let y_min = rect.start.y.min(rect.end.y);
+    let y_max = rect.start.y.max(rect.end.y);
+    for y in y_min..=y_max {
+        buffer.fill_row(y, x_min, x_max, TMPFILL);
+    }
+}
+fn draw_outline(buffer: &mut Linebuffer, rect: &Outline) {
+    let x_min = rect.start.x.min(rect.end.x);
+    let x_max = rect.start.x.max(rect.end.x);
+    let y_min = rect.start.y.min(rect.end.y);
+    let y_max = rect.start.y.max(rect.end.y);
+    buffer.fill_row(y_min, x_min, x_max, TMPFILL);
+    if y_max != y_min {
+        buffer.fill_row(y_max, x_min, x_max, TMPFILL);
+    }
+    for y in (u32::from(y_min) + 1)..u32::from(y_max) {
+        buffer.set(x_min, y as u16, TMPFILL);
+        if x_max != x_min {
+            buffer.set(x_max, y as u16, TMPFILL);
+        }
+    }
+}
+fn draw_line(buffer: &mut Linebuffer, line: &Line) {
+    let mut x = i32::from(line.start.x);
+    let mut y = i32::from(line.start.y);
+    let x_end = i32::from(line.end.x);
+    let y_end = i32::from(line.end.y);
+    let dx = (x_end - x).abs();
+    let dy = -(y_end - y).abs();
+    let sx = if x < x_end { 1 } else { -1 };
+    let sy = if y < y_end { 1 } else { -1 };
+    let mut err = dx + dy;
+    loop {
+        buffer.set(x as u16, y as u16, TMPFILL);
+        if x == x_end && y == y_end {
+            break;
+        }
+        let e2 = 2 * err;
+        if e2 >= dy {
+            err += dy;
+            x += sx;
+        }
+        if e2 <= dx {
+            err += dx;
+            y += sy;
+        }
+    }
+}
+
+pub fn get_term_size() -> (u16, u16) {
+    terminal::size().unwrap_or((0, 0))
+}
+pub fn get_term_size_as_point() -> Point {
+    let (width, height) = get_term_size();
+    return Point {
+        x: width,
+        y: height,
+    };
+}
