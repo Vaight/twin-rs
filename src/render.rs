@@ -66,12 +66,15 @@ impl Renderer {
         let (width, height) = get_term_size();
         Self {
             taskbar: Outline {
-                start: Point { x: 4, y: height.saturating_sub(1) },
+                start: Point {
+                    x: 4,
+                    y: height.saturating_sub(1),
+                },
                 end: Point {
                     x: width.saturating_sub(5),
                     y: height.saturating_sub(3),
                 },
-                color: ColorRGB::new(100,100,255),
+                color: ColorRGB::new(100, 100, 255),
                 bg_color: ColorRGB::BLACK,
             },
             pipeline: Vec::new(),

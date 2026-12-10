@@ -1,5 +1,7 @@
 use crossterm::{
-    QueueableCommand, cursor::MoveTo, style::{Color, Print, ResetColor, SetBackgroundColor, SetForegroundColor},
+    QueueableCommand,
+    cursor::MoveTo,
+    style::{Color, Print, ResetColor, SetBackgroundColor, SetForegroundColor},
 };
 use std::io::{self, Write};
 
