@@ -2,6 +2,7 @@
 
 use std::io::{self, Write};
 
+#[derive(Clone, Copy)]
 pub struct Point { // point at pos x, y
     pub x : u16,
     pub y : u16,
@@ -12,6 +13,7 @@ pub struct Line { // line from start point to end point
     pub end : Point,
 }
 
+#[derive(Clone, Copy)]
 pub struct Rect { // rectangle from start point to end point
     pub start : Point,
     pub end : Point,
@@ -22,12 +24,17 @@ pub struct Outline { // hollow rectangle from start point to end point
     pub end : Point,
 }
 
+pub struct Text { // text at a point
+    pub pos : Point,
+    pub string : String,
+}
+
 pub enum RenderObj {
     Point(Point),
     Line(Line),
     Rect(Rect),
     Outline(Outline),
-    Text(Point, String), // write text to right of a point
+    Text(Text),
 }
 
 pub struct Renderer {
@@ -59,7 +66,7 @@ impl Renderer { // renderer implementation
                 RenderObj::Line(l) => render_line(&mut out, l)?,
                 RenderObj::Rect(r) => render_rect(&mut out, r)?,
                 RenderObj::Outline(o) => render_outline(&mut out, o)?,
-                RenderObj::Text(p, t) => render_text(&mut out, p, t)?,
+                RenderObj::Text(t) => render_text(&mut out, t)?,
             }
         }
         out.flush()
@@ -87,9 +94,9 @@ fn render_point(out: &mut impl Write, p: &Point) -> io::Result<()> {
 }
 
 // draw text at a point
-fn render_text(out: &mut impl Write, p: &Point, text: &str) -> io::Result<()> {
-    move_cursor(out, p.x, p.y)?;
-    write!(out, "{}", text)
+fn render_text(out: &mut impl Write, t: &Text) -> io::Result<()> {
+    move_cursor(out, t.pos.x, t.pos.y)?;
+    write!(out, "{}", t.string)
 }
 
 // draw a rectange between two points (corners)
