@@ -218,13 +218,30 @@ fn draw_window(buffer: &mut Linebuffer, win: &Window) {
         }
     }
     buffer.set_with_color(x_max, y_max, '%', win.outline.color, win.outline.bg_color);
-    buffer.set_with_color(x_max.saturating_sub(1), y_max, ' ', win.outline.color, win.outline.bg_color);
-    buffer.set_with_color(x_max, y_max.saturating_sub(1), ' ', win.outline.color, win.outline.bg_color);
-    buffer.fill_row(y_min, x_max - 8, x_max - 2, CharPixel {
-        char: ' ',
-        color: win.outline.color,
-        bg_color: win.outline.bg_color,
-    });
+    buffer.set_with_color(
+        x_max.saturating_sub(1),
+        y_max,
+        ' ',
+        win.outline.color,
+        win.outline.bg_color,
+    );
+    buffer.set_with_color(
+        x_max,
+        y_max.saturating_sub(1),
+        ' ',
+        win.outline.color,
+        win.outline.bg_color,
+    );
+    buffer.fill_row(
+        y_min,
+        x_max - 8,
+        x_max - 2,
+        CharPixel {
+            char: ' ',
+            color: win.outline.color,
+            bg_color: win.outline.bg_color,
+        },
+    );
     buffer.set_with_color(x_max - 3, y_min, '✕', win.color, win.bg_color);
     buffer.set_with_color(x_max - 5, y_min, '□', win.color, win.bg_color);
     buffer.set_with_color(x_max - 7, y_min, '-', win.color, win.bg_color);

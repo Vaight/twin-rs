@@ -11,10 +11,17 @@ use std::io::{self};
 use std::time::Duration;
 use uuid::Uuid;
 
+const MIN_WINDOW_WIDTH: u16 = 12;
+const MIN_WINDOW_HEIGHT: u16 = 3;
+
+enum DragMode {
+    Move { offset_x: u16, offset_y: u16 },
+    Resize,
+}
+
 struct WindowDrag {
     uuid: Uuid,
-    offset_x: u16,
-    offset_y: u16,
+    mode: DragMode,
 }
 
 pub struct Input {
@@ -46,33 +53,63 @@ impl Input {
                     return;
                 }
                 let window = manager.get_window_by_uuid(uuid);
-                if window.win_uuid == Uuid::max() {
-                    self.window_drag = None;
+                if window.win_uuid == Uuid::max() || window.width == 0 || window.height == 0 {
                     return;
                 }
-                if self.mouse_y == window.position.y {
+                let relative_x = self.mouse_x - window.position.x;
+                let relative_y = self.mouse_y - window.position.y;
+                if relative_x == window.width && relative_y == window.height {
                     self.window_drag = Some(WindowDrag {
                         uuid,
-                        offset_x: self.mouse_x - window.position.x,
-                        offset_y: self.mouse_y - window.position.y,
+                        mode: DragMode::Resize,
+                    });
+                } else if relative_y == 0 {
+                    self.window_drag = Some(WindowDrag {
+                        uuid,
+                        mode: DragMode::Move {
+                            offset_x: relative_x,
+                            offset_y: relative_y,
+                        },
                     });
                 }
                 manager.bring_to_front(uuid);
             }
             MouseEventKind::Drag(MouseButton::Left) => {
-                if let Some(drag) = &self.window_drag {
-                    let window = manager.get_window_by_uuid(drag.uuid);
-                    if window.win_uuid == Uuid::max() {
-                        self.window_drag = None;
-                        return;
-                    }
-                    if let Ok((term_width, term_height)) = terminal::size() {
-                        let desktop_height = term_height.saturating_sub(1);
+                let Some(drag) = &self.window_drag else {
+                    return;
+                };
+                let window = manager.get_window_by_uuid(drag.uuid);
+                if window.win_uuid == Uuid::max() {
+                    self.window_drag = None;
+                    return;
+                }
+                let Ok((term_width, term_height)) = terminal::size() else {
+                    return;
+                };
+                let desktop_height = term_height.saturating_sub(1);
+                match drag.mode {
+                    DragMode::Move { offset_x, offset_y } => {
                         let max_x = term_width.saturating_sub(window.width);
                         let max_y = desktop_height.saturating_sub(window.height);
-                        let x = self.mouse_x.saturating_sub(drag.offset_x).min(max_x);
-                        let y = self.mouse_y.saturating_sub(drag.offset_y).min(max_y);
+                        let x = self.mouse_x.saturating_sub(offset_x).min(max_x);
+                        let y = self.mouse_y.saturating_sub(offset_y).min(max_y);
                         manager.move_window(drag.uuid, WindowPoint { x, y });
+                    }
+                    DragMode::Resize => {
+                        let max_width = term_width.saturating_sub(window.position.x);
+                        let max_height = desktop_height.saturating_sub(window.position.y);
+
+                        let width = self
+                            .mouse_x
+                            .saturating_sub(window.position.x)
+                            .max(MIN_WINDOW_WIDTH)
+                            .min(max_width);
+                        let height = self
+                            .mouse_y
+                            .saturating_sub(window.position.y)
+                            .max(MIN_WINDOW_HEIGHT)
+                            .min(max_height);
+                        manager.resize_window(drag.uuid, width, height);
                     }
                 }
             }

@@ -43,13 +43,16 @@ fn render_loop(
                         x: win.position.x + win.width,
                         y: win.position.y + win.height,
                     },
-                    color: win.win_group.border_fg,
-                    bg_color: win.win_group.border_bg,
+                    color: winman.get_group_by_uuid(win.group_uuid).border_fg,
+                    bg_color: winman.get_group_by_uuid(win.group_uuid).border_bg,
                 },
-                title: win.win_group.display_name.to_string(),
-                color: win.win_group.title_fg,
-                bg_color: win.win_group.title_bg,
-                fill_color: win.win_group.fill_color,
+                title: winman
+                    .get_group_by_uuid(win.group_uuid)
+                    .display_name
+                    .to_string(),
+                color: winman.get_group_by_uuid(win.group_uuid).title_fg,
+                bg_color: winman.get_group_by_uuid(win.group_uuid).title_bg,
+                fill_color: winman.get_group_by_uuid(win.group_uuid).fill_color,
             }));
         }
 
@@ -90,27 +93,24 @@ fn main() -> io::Result<()> {
     let mut inp = Input::new();
     let mut winman = WindowManager::new();
     input::init();
-    winman.create_window(
-        WindowPoint { x: 2, y: 2 },
-        40,
-        15,
-        WindowGroup {
-            display_name: " TestWindow ".to_string(),
-            border_fg: ColorRGB {
-                r: 255,
-                g: 255,
-                b: 255,
-            },
-            border_bg: ColorRGB {
-                r: 50,
-                g: 50,
-                b: 50,
-            },
-            title_fg: ColorRGB { r: 0, g: 255, b: 0 },
-            title_bg: ColorRGB { r: 0, g: 75, b: 0 },
-            fill_color: ColorRGB { r: 0, g: 20, b: 0 },
+    let wg_test = winman.create_group(WindowGroup {
+        display_name: " TestWindow ".to_string(),
+        border_fg: ColorRGB {
+            r: 255,
+            g: 255,
+            b: 255,
         },
-    );
+        border_bg: ColorRGB {
+            r: 50,
+            g: 50,
+            b: 50,
+        },
+        title_fg: ColorRGB { r: 0, g: 255, b: 0 },
+        title_bg: ColorRGB { r: 0, g: 75, b: 0 },
+        fill_color: ColorRGB { r: 0, g: 20, b: 0 },
+    });
+    winman.create_window(WindowPoint { x: 2, y: 2 }, 40, 15, wg_test);
+    winman.create_window(WindowPoint { x: 6, y: 6 }, 30, 15, wg_test);
     render::initialize()?;
     let result = render_loop(&mut renderer, &mut inp, &mut winman);
     input::cleanup()?;
