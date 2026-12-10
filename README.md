@@ -1,5 +1,5 @@
 # <p align="center">TWIN</p>
-<p align="center">(T)erminal (WIN)dows &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; <b>Prototype 0.0.2</b> &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; NO-AI  &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; Vaight</p><hr>
+<p align="center">(T)erminal (WIN)dows &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; <b>Prototype 0.0.3</b> &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; NO-AI  &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; Vaight</p><hr>
 
 ### General Info...
 
@@ -27,11 +27,12 @@ As of right now, these are working:
 - correct window ordering with an iterative approach
     - (the z ordering of windows is determined by their order in the list, which is updated based on click priority)
 - ESC to close instead of CTRL+C force quit
+- basic api prototype, with `/api/status`, `/api/tick`, and `/api/winct` to grab values from runtime
+- actually made the renderer and window manager thread safe instead of just implementing it in main
 <br><br>
 
 ...And these don't work yet:
 
 - windows don't actually do anything yet :(
 - everything is memory only, no sessions or anything
-- the taskbar is just a blue outline since i can't decide how i want the ux/ui to feel
 - wallpaper functionality was removed so now it's just a black bg
