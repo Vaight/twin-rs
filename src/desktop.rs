@@ -15,7 +15,7 @@ pub fn launch() {
     render::enable_line_wrap();
 }
 
-fn render_loop(renderer : &mut Renderer) -> io::Result<()> {
+fn render_loop(renderer: &mut Renderer) -> io::Result<()> {
     let mut tick: u64 = 0;
     loop {
         if should_exit() {

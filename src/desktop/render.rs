@@ -1,34 +1,40 @@
 // for rendering, the origin (0,0) is located at the top left.
 
-use std::io::{self, Stdout, Write};
-use crossterm::style::Stylize;
-use terminal_size::{terminal_size, Height, Width};
-use crossterm;
-use crossterm::*;
+use crossterm::{
+    QueueableCommand,
+    cursor::{self},
+    style::{self, Stylize},
+};
+use std::io::{self, Write};
 
-pub struct Point { // point at pos x, y
-    pub x : u16,
-    pub y : u16,
+pub struct Point {
+    // point at pos x, y
+    pub x: u16,
+    pub y: u16,
 }
 
-pub struct Line { // line from start point to end point
-    pub start : Point,
-    pub end : Point,
+pub struct Line {
+    // line from start point to end point
+    pub start: Point,
+    pub end: Point,
 }
 
-pub struct Rect { // rectangle from start point to end point
-    pub start : Point,
-    pub end : Point,
+pub struct Rect {
+    // rectangle from start point to end point
+    pub start: Point,
+    pub end: Point,
 }
 
-pub struct Outline { // hollow rectangle from start point to end point
-    pub start : Point,
-    pub end : Point,
+pub struct Outline {
+    // hollow rectangle from start point to end point
+    pub start: Point,
+    pub end: Point,
 }
 
-pub struct Text { // text at a point
-    pub pos : Point,
-    pub string : String,
+pub struct Text {
+    // text at a point
+    pub pos: Point,
+    pub string: String,
 }
 
 pub enum RenderObj {
@@ -41,30 +47,35 @@ pub enum RenderObj {
 
 pub struct Renderer {
     pipeline: Vec<RenderObj>, // fat list of objects. implicitly objects later in the list get drawn on top.
-    pub wallpaper : Outline,
+    pub wallpaper: Outline,
 }
 
-impl Renderer { // renderer implementation
+impl Renderer {
+    // renderer implementation
 
-    pub fn new() -> Self { // initializer
+    pub fn new() -> Self {
+        // initializer
         Self {
             wallpaper: Outline {
-                start: Point {x:0, y:0},
-                end: Point {x:0, y:0},
+                start: Point { x: 0, y: 0 },
+                end: Point { x: 0, y: 0 },
             },
             pipeline: Vec::new(),
         }
     }
 
-    pub fn push(&mut self, render_obj: RenderObj) { // add obj to list
+    pub fn push(&mut self, render_obj: RenderObj) {
+        // add obj to list
         self.pipeline.push(render_obj);
     }
 
-    pub fn clear(&mut self) { // clear list
+    pub fn clear(&mut self) {
+        // clear list
         self.pipeline.clear();
     }
 
-    pub fn update(&self) -> io::Result<()> { // draw objects in list
+    pub fn update(&self) -> io::Result<()> {
+        // draw objects in list
         let mut out = io::BufWriter::new(io::stdout().lock());
         write!(out, "\x1B[2J\x1B[H")?;
         queue_outline(&mut out, &self.wallpaper)?;
@@ -82,18 +93,24 @@ impl Renderer { // renderer implementation
 }
 
 // fixes scrolling via autowrapping
-pub fn disable_line_wrap() { print!("\x1B[?7l"); }
-pub fn enable_line_wrap() { print!("\x1B[?7h"); }
+pub fn disable_line_wrap() {
+    print!("\x1B[?7l");
+}
+pub fn enable_line_wrap() {
+    print!("\x1B[?7h");
+}
 // terminal emulator alternate screens
-pub fn enter_altscreen() { print!("\x1B[?1049h"); }
-pub fn exit_altscreen() { print!("\x1B[?1049l"); }
+pub fn enter_altscreen() {
+    print!("\x1B[?1049h");
+}
+pub fn exit_altscreen() {
+    print!("\x1B[?1049l");
+}
 
 // draw a singular point
 fn queue_point(out: &mut impl Write, p: &Point) -> io::Result<()> {
-    out
-        .queue(cursor::MoveTo(p.x, p.y))?
-        .queue(style::PrintStyledContent("#".white()))?
-    ;
+    out.queue(cursor::MoveTo(p.x, p.y))?
+        .queue(style::PrintStyledContent("#".white()))?;
     Ok(())
 }
 
@@ -114,10 +131,8 @@ fn queue_rect(out: &mut impl Write, rect: &Rect) -> io::Result<()> {
     let y_max = rect.start.y.max(rect.end.y);
     for x in x_min..=x_max {
         for y in y_min..=y_max {
-            out
-                .queue(cursor::MoveTo(x,y))?
-                .queue(style::PrintStyledContent("#".white()))?
-            ;
+            out.queue(cursor::MoveTo(x, y))?
+                .queue(style::PrintStyledContent("#".white()))?;
         }
     }
     Ok(())
@@ -132,10 +147,8 @@ fn queue_outline(out: &mut impl Write, rect: &Outline) -> io::Result<()> {
     for x in x_min..=x_max {
         for y in y_min..=y_max {
             if (x == x_min) || (x == x_max) || (y == y_min) || (y == y_max) {
-                out
-                    .queue(cursor::MoveTo(x,y))?
-                    .queue(style::PrintStyledContent("#".white()))?
-                ;
+                out.queue(cursor::MoveTo(x, y))?
+                    .queue(style::PrintStyledContent("#".white()))?;
             }
         }
     }
@@ -154,10 +167,8 @@ fn queue_line(out: &mut impl Write, line: &Line) -> io::Result<()> {
     let sy = if y < y_end { 1 } else { -1 };
     let mut err = dx + dy;
     loop {
-        out
-            .queue(cursor::MoveTo(x as u16,y as u16))?
-            .queue(style::PrintStyledContent("#".white()))?
-        ;
+        out.queue(cursor::MoveTo(x as u16, y as u16))?
+            .queue(style::PrintStyledContent("#".white()))?;
         if x == x_end && y == y_end {
             break;
         }
@@ -175,14 +186,7 @@ fn queue_line(out: &mut impl Write, line: &Line) -> io::Result<()> {
 }
 
 pub fn get_term_size() -> (u16, u16) {
-    match terminal_size() {
-        Some((Width(w), Height(h))) => {
-            (w, h)
-        },
-        None => {
-            (0, 0)
-        }
-    }
+    return get_term_size();
 }
 pub fn get_term_width() -> u16 {
     get_term_size().0
@@ -195,6 +199,6 @@ pub fn get_term_size_as_point() -> Point {
     let size = get_term_size();
     return Point {
         x: size.0,
-        y: size.1
-    }
+        y: size.1,
+    };
 }
