@@ -1,10 +1,7 @@
 // for rendering, the origin (0,0) is located at the top left.
 
 use crossterm::{
-    QueueableCommand,
-    cursor::{self},
-    style::{self, Stylize},
-    terminal,
+    QueueableCommand, cursor::{self}, style::{self, Color::{Blue, White}, Stylize}, terminal::{self, Clear},
 };
 use std::io::{self, Write};
 
@@ -38,17 +35,26 @@ pub struct Text {
     pub string: String,
 }
 
+pub struct Window {
+    // a desktop window.
+    pub title: String,
+    pub rect: Rect,
+    pub resizable: bool,
+}
+
 pub enum RenderObj {
     Point(Point),
     Line(Line),
     Rect(Rect),
     Outline(Outline),
     Text(Text),
+    Window(Window),
 }
 
 pub struct Renderer {
     pipeline: Vec<RenderObj>, // fat list of objects. implicitly objects later in the list get drawn on top.
     pub wallpaper: Outline,
+    pub test_window: Window,
 }
 
 impl Renderer {
@@ -60,6 +66,14 @@ impl Renderer {
             wallpaper: Outline {
                 start: Point { x: 0, y: 0 },
                 end: Point { x: 0, y: 0 },
+            },
+            test_window: Window {
+                title: String::from(" Test Window "),
+                rect: Rect {
+                    start: Point { x: 10, y: 10 },
+                    end: Point { x: 60, y: 30 },
+                },
+                resizable: true,
             },
             pipeline: Vec::new(),
         }
@@ -78,8 +92,10 @@ impl Renderer {
     pub fn update(&self) -> io::Result<()> {
         // draw objects in list
         let mut out = io::BufWriter::new(io::stdout().lock());
+        out.queue(cursor::Hide)?;
         write!(out, "\x1B[2J\x1B[H")?;
         queue_outline(&mut out, &self.wallpaper)?;
+        queue_window(&mut out, &self.test_window)?;
         for render_obj in &self.pipeline {
             match render_obj {
                 RenderObj::Point(p) => queue_point(&mut out, p)?,
@@ -87,6 +103,7 @@ impl Renderer {
                 RenderObj::Rect(r) => queue_rect(&mut out, r)?,
                 RenderObj::Outline(o) => queue_outline(&mut out, o)?,
                 RenderObj::Text(t) => queue_text(&mut out, t)?,
+                RenderObj::Window(w) => queue_window(&mut out, w)?,
             }
         }
         out.flush()
@@ -136,6 +153,29 @@ fn queue_rect(out: &mut impl Write, rect: &Rect) -> io::Result<()> {
                 .queue(style::PrintStyledContent("#".white()))?;
         }
     }
+    Ok(())
+}
+
+//draw demo windows, they don't do anything yet
+fn queue_window(out: &mut impl Write, win: &Window) -> io::Result<()> {
+    let x_min = win.rect.start.x.min(win.rect.end.x);
+    let x_max = win.rect.start.x.max(win.rect.end.x);
+    let y_min = win.rect.start.y.min(win.rect.end.y);
+    let y_max = win.rect.start.y.max(win.rect.end.y);
+    for x in x_min..=x_max {
+        for y in y_min..=y_max {
+            if (x == x_min) || (x == x_max) || (y == y_min) || (y == y_max) {
+                out.queue(cursor::MoveTo(x, y))?
+                    .queue(style::PrintStyledContent("X".blue()))?;
+            }
+        }
+    }
+    out.queue(style::SetBackgroundColor(Blue))?
+        .queue(style::SetForegroundColor(White))?
+        .queue(cursor::MoveTo(x_min+3, y_min))?
+        .queue(style::Print(&win.title))?
+        .queue(style::ResetColor)?
+    ;
     Ok(())
 }
 
