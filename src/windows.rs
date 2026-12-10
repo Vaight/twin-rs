@@ -12,6 +12,7 @@ pub struct WindowGroup {
     pub border_bg: ColorRGB,
     pub title_fg: ColorRGB,
     pub title_bg: ColorRGB,
+    pub fill_color: ColorRGB,
 }
 impl WindowGroup {
     pub const INVALID: Self = Self {
@@ -20,6 +21,7 @@ impl WindowGroup {
         border_bg: ColorRGB::BLACK,
         title_fg: ColorRGB::BLACK,
         title_bg: ColorRGB::BLACK,
+        fill_color: ColorRGB::BLACK,
     };
 }
 

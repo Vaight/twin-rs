@@ -44,6 +44,7 @@ pub struct Window {
     pub title: String,
     pub color: ColorRGB,
     pub bg_color: ColorRGB,
+    pub fill_color: ColorRGB,
 }
 
 pub enum RenderObj {
@@ -160,7 +161,16 @@ fn draw_rect(buffer: &mut Linebuffer, rect: &Rect) {
     let y_min = rect.start.y.min(rect.end.y);
     let y_max = rect.start.y.max(rect.end.y);
     for y in y_min..=y_max {
-        buffer.fill_row(y, x_min, x_max, TMPFILL);
+        buffer.fill_row(
+            y,
+            x_min,
+            x_max,
+            CharPixel {
+                char: ' ',
+                color: rect.color,
+                bg_color: rect.bg_color,
+            },
+        );
     }
 }
 fn draw_outline(buffer: &mut Linebuffer, rect: &Outline) {
@@ -179,12 +189,22 @@ fn draw_outline(buffer: &mut Linebuffer, rect: &Outline) {
     buffer.set_with_color(x_min, y_min, '┌', rect.color, rect.bg_color);
     buffer.set_with_color(x_max, y_min, '┐', rect.color, rect.bg_color);
     buffer.set_with_color(x_min, y_max, '└', rect.color, rect.bg_color);
-    buffer.set_with_color(x_max, y_max, '┘', rect.color, rect.bg_color);
+    buffer.set_with_color(x_max, y_max, '%', rect.color, rect.bg_color); // ┘
 }
 fn draw_window(buffer: &mut Linebuffer, win: &Window) {
     let x_min = win.outline.start.x.min(win.outline.end.x);
     let x_max = win.outline.start.x.max(win.outline.end.x);
     let y_min = win.outline.start.y.min(win.outline.end.y);
+    let y_max = win.outline.start.y.max(win.outline.end.y);
+    draw_rect(
+        buffer,
+        &Rect {
+            start: Point { x: x_min, y: y_min },
+            end: Point { x: x_max, y: y_max },
+            color: win.fill_color,
+            bg_color: win.fill_color,
+        },
+    );
     draw_outline(buffer, &win.outline);
     if x_max - x_min < 10 {
         return;

@@ -49,6 +49,7 @@ fn render_loop(
                 title: win.win_group.display_name.to_string(),
                 color: win.win_group.title_fg,
                 bg_color: win.win_group.title_bg,
+                fill_color: win.win_group.fill_color,
             }));
         }
 
@@ -107,6 +108,7 @@ fn main() -> io::Result<()> {
             },
             title_fg: ColorRGB { r: 0, g: 255, b: 0 },
             title_bg: ColorRGB { r: 0, g: 75, b: 0 },
+            fill_color: ColorRGB { r: 0, g: 20, b: 0 },
         },
     );
     render::initialize()?;
