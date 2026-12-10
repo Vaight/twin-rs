@@ -27,6 +27,26 @@ fn render_loop(renderer: &mut Renderer, inp: &mut Input) -> io::Result<()> {
             x: inp.mouse_x,
             y: inp.mouse_y,
         }));
+        let tmpx = inp.mouse_x;
+        let tmpy = inp.mouse_y;
+        renderer.push(RenderObj::Text(Text {
+            pos: Point {
+                x: inp.mouse_x+2,
+                y: inp.mouse_y,
+            },
+            string: String::from(format!("x={tmpx}")),
+            color: ColorRGB::WHITE,
+            bg_color: ColorRGB::BLACK
+        }));
+        renderer.push(RenderObj::Text(Text {
+            pos: Point {
+                x: inp.mouse_x+2,
+                y: inp.mouse_y+1,
+            },
+            string: String::from(format!("y={tmpy}")),
+            color: ColorRGB::WHITE,
+            bg_color: ColorRGB::BLACK
+        }));
         renderer.update()?;
         thread::sleep(frame_duration.saturating_sub(start.elapsed()));
     }
