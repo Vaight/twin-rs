@@ -90,15 +90,19 @@ pub fn exit_altscreen() { print!("\x1B[?1049l"); }
 
 // draw a singular point
 fn render_point(out: &mut impl Write, p: &Point) -> io::Result<()> {
-    out.queue(cursor::MoveTo(p.x, p.y));
-    out.queue(style::PrintStyledContent("#".white()));
+    out
+        .queue(cursor::MoveTo(p.x, p.y))?
+        .queue(style::PrintStyledContent("#".white()))?
+    ;
     Ok(())
 }
 
 // draw text at a point
 fn render_text(out: &mut impl Write, t: &Text) -> io::Result<()> {
-    out.queue(cursor::MoveTo(t.pos.x, t.pos.y));
-    out.queue(style::Print("fix this")); // t.string cant be moved
+    out
+        .queue(cursor::MoveTo(t.pos.x, t.pos.y))?
+        .queue(style::Print("fix this"))? // t.string cant be moved
+    ;
     Ok(())
 }
 
@@ -110,8 +114,10 @@ fn render_rect(out: &mut impl Write, rect: &Rect) -> io::Result<()> {
     let y_max = rect.start.y.max(rect.end.y);
     for x in x_min..=x_max {
         for y in y_min..=y_max {
-            out.queue(cursor::MoveTo(x,y));
-            out.queue(style::PrintStyledContent("#".white()));
+            out
+                .queue(cursor::MoveTo(x,y))?
+                .queue(style::PrintStyledContent("#".white()))?
+            ;
         }
     }
     Ok(())
@@ -126,8 +132,10 @@ fn render_outline(out: &mut impl Write, rect: &Outline) -> io::Result<()> {
     for x in x_min..=x_max {
         for y in y_min..=y_max {
             if (x == x_min) || (x == x_max) || (y == y_min) || (y == y_max) {
-                out.queue(cursor::MoveTo(x,y));
-                out.queue(style::PrintStyledContent("#".white()));
+                out
+                    .queue(cursor::MoveTo(x,y))?
+                    .queue(style::PrintStyledContent("#".white()))?
+                ;
             }
         }
     }
@@ -146,8 +154,10 @@ fn render_line(out: &mut impl Write, line: &Line) -> io::Result<()> {
     let sy = if y < y_end { 1 } else { -1 };
     let mut err = dx + dy;
     loop {
-        out.queue(cursor::MoveTo(x as u16,y as u16));
-        out.queue(style::PrintStyledContent("#".white()));
+        out
+            .queue(cursor::MoveTo(x as u16,y as u16))?
+            .queue(style::PrintStyledContent("#".white()))?
+        ;
         if x == x_end && y == y_end {
             break;
         }
