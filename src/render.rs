@@ -69,10 +69,10 @@ impl Renderer {
         Self {
             tickref: 0,
             header_text: Text {
-                pos: Point {x:0, y:0},
+                pos: Point { x: 0, y: 0 },
                 string: "".to_string(),
                 color: ColorRGB::WHITE,
-                bg_color: ColorRGB::BLACK
+                bg_color: ColorRGB::BLACK,
             },
             pipeline: Vec::new(),
             linebuffer: Linebuffer::new(width, height),
@@ -89,9 +89,11 @@ impl Renderer {
         self.linebuffer.resize(width, height);
         self.linebuffer.fill(TMPBGCHAR);
         let tmptck = self.tickref;
-        self.header_text.string = format!("twin-rs prototype 0.0.2 - {width}x{height} term - {tmptck} ticks").to_string();
+        self.header_text.string =
+            format!("twin-rs prototype 0.0.2 - {width}x{height} term - {tmptck} ticks - api http://0.0.0.0:42069").to_string();
         self.header_text.pos = Point {
-            x:width/2 - get_text_length(&self.header_text)/2, y:0
+            x: width / 2 - get_text_length(&self.header_text) / 2,
+            y: 0,
         };
         draw_text(&mut self.linebuffer, &self.header_text);
 

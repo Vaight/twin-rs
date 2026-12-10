@@ -1,3 +1,4 @@
+mod api;
 mod input;
 mod linebuffer;
 mod render;
@@ -10,6 +11,7 @@ use std::io;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use crate::api::Api;
 use crate::linebuffer::ColorRGB;
 use crate::windows::WindowGroup;
 use crate::windows::WindowManager;
@@ -83,7 +85,7 @@ fn render_loop(
 
         renderer.update()?;
 
-        tick+=1;
+        tick += 1;
         renderer.tickref = tick;
 
         thread::sleep(frame_duration.saturating_sub(start.elapsed()));
@@ -95,6 +97,7 @@ fn main() -> io::Result<()> {
     let mut renderer = Renderer::new();
     let mut inp = Input::new();
     let mut winman = WindowManager::new();
+    let mut api = Api::new(); //also launches api
     input::init();
     let wg_test = winman.create_group(WindowGroup {
         display_name: " TestWindow ".to_string(),
