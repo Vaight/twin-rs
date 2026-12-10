@@ -25,7 +25,12 @@ impl RenderObjects {
 pub fn launch() {
     let mut renderer = Renderer::new();
     let mut render_objects = RenderObjects::new();
+    render::disable_line_wrap();
+    render::enter_altscreen();
     render_loop(&mut renderer, &mut render_objects);
+    println!("pee pee poo poo");
+    render::exit_altscreen();
+    render::enable_line_wrap();
 }
 
 fn render_loop(renderer : &mut Renderer, ro : &mut RenderObjects) -> io::Result<()> {

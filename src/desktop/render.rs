@@ -73,6 +73,22 @@ impl Renderer { // renderer implementation
     }
 }
 
+// fixes scrolling via autowrapping
+pub fn disable_line_wrap() {
+    print!("\x1B[?7l");
+}
+pub fn enable_line_wrap() {
+    print!("\x1B[?7h");
+}
+
+// terminal emulator alternate screens
+pub fn enter_altscreen() {
+    print!("\x1B[?1049h");
+}
+pub fn exit_altscreen() {
+    print!("\x1B[?1049l");
+}
+
 // move cursor using escape sequence. replace this l8r with something less rancid.
 fn move_cursor(out: &mut impl Write, x: u16, y: u16) -> io::Result<()> {
     write!(out, "\x1B[{};{}H", u32::from(y)+1, u32::from(x)+1)
