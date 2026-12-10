@@ -9,6 +9,8 @@ use std::io;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use crate::linebuffer::ColorRGB;
+
 const TARGET_FPS: u32 = 60;
 
 fn render_loop(renderer: &mut Renderer, inp: &mut Input) -> io::Result<()> {
@@ -28,8 +30,12 @@ fn render_loop(renderer: &mut Renderer, inp: &mut Input) -> io::Result<()> {
                     x: inp.mouse_x,
                     y: inp.mouse_y,
                 },
+                color: ColorRGB::WHITE,
+                bg_color: ColorRGB::new(100, 100, 100),
             },
             title: String::from(" poopy fart "),
+            color: ColorRGB::new(0, 255, 0),
+            bg_color: ColorRGB::new(100, 100, 100),
         }));
         renderer.update()?;
         thread::sleep(frame_duration.saturating_sub(start.elapsed()));

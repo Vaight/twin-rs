@@ -1,7 +1,5 @@
 use crossterm::{
-    QueueableCommand,
-    cursor::MoveTo,
-    style::{Color, Print, ResetColor, SetForegroundColor},
+    QueueableCommand, cursor::MoveTo, style::{Color, Print, ResetColor, SetBackgroundColor, SetForegroundColor},
 };
 use std::io::{self, Write};
 
@@ -23,17 +21,20 @@ impl ColorRGB {
 pub struct CharPixel {
     pub char: char,
     pub color: ColorRGB,
+    pub bg_color: ColorRGB,
 }
 impl CharPixel {
-    pub const fn new(c: char, color: ColorRGB) -> Self {
+    pub const fn new(c: char, color: ColorRGB, bg_col: ColorRGB) -> Self {
         Self {
             char: c,
             color: color,
+            bg_color: bg_col,
         }
     }
     pub const BLANK: Self = Self {
         char: ' ',
         color: ColorRGB::BLACK,
+        bg_color: ColorRGB::BLACK,
     };
 }
 
@@ -78,14 +79,25 @@ impl Linebuffer {
         self.chars.fill(value);
     }
     pub fn set(&mut self, x: u16, y: u16, value: char) {
-        self.set_with_color(x, y, value, ColorRGB::WHITE);
+        self.set_with_color(x, y, value, ColorRGB::WHITE, ColorRGB::BLACK);
     }
-    pub fn set_with_color(&mut self, x: u16, y: u16, value: char, color: ColorRGB) {
+    pub fn set_with_color(
+        &mut self,
+        x: u16,
+        y: u16,
+        value: char,
+        color: ColorRGB,
+        bg_color: ColorRGB,
+    ) {
         if x >= self.width || y >= self.height {
             return;
         }
         let index = usize::from(y) * usize::from(self.width) + usize::from(x);
-        self.chars[index] = CharPixel { char: value, color };
+        self.chars[index] = CharPixel {
+            char: value,
+            color,
+            bg_color,
+        };
     }
     pub fn get(&self, x: u16, y: u16) -> Option<CharPixel> {
         if x >= self.width || y >= self.height {
@@ -94,14 +106,18 @@ impl Linebuffer {
         let index = usize::from(y) * usize::from(self.width) + usize::from(x);
         Some(self.chars[index])
     }
-    pub fn write_str(&mut self, x: u16, y: u16, text: &str, color: ColorRGB) {
+    pub fn write_str(&mut self, x: u16, y: u16, text: &str, color: ColorRGB, bg_color: ColorRGB) {
         if x >= self.width || y >= self.height {
             return;
         }
         let available = usize::from(self.width - x);
         let start = usize::from(y) * usize::from(self.width) + usize::from(x);
         for (i, ch) in text.chars().take(available).enumerate() {
-            self.chars[start + i] = CharPixel { char: ch, color };
+            self.chars[start + i] = CharPixel {
+                char: ch,
+                color,
+                bg_color,
+            };
         }
     }
     pub fn fill_row(&mut self, y: u16, x_start: u16, x_end: u16, value: CharPixel) {
@@ -119,21 +135,34 @@ impl Linebuffer {
             return Ok(());
         }
         let mut active_color: Option<ColorRGB> = None;
+        let mut active_bg_color: Option<ColorRGB> = None;
         for (y, row) in self.chars.chunks(usize::from(self.width)).enumerate() {
             out.queue(MoveTo(0, y as u16))?;
             self.row_buffer.clear();
             for c in row {
-                if active_color != Some(c.color) {
+                let fg_changed = active_color != Some(c.color);
+                let bg_changed = active_bg_color != Some(c.bg_color);
+                if fg_changed || bg_changed {
                     if !self.row_buffer.is_empty() {
                         out.queue(Print(self.row_buffer.as_str()))?;
                         self.row_buffer.clear();
                     }
-                    out.queue(SetForegroundColor(Color::Rgb {
-                        r: c.color.r,
-                        g: c.color.g,
-                        b: c.color.b,
-                    }))?;
-                    active_color = Some(c.color);
+                    if fg_changed {
+                        out.queue(SetForegroundColor(Color::Rgb {
+                            r: c.color.r,
+                            g: c.color.g,
+                            b: c.color.b,
+                        }))?;
+                        active_color = Some(c.color);
+                    }
+                    if bg_changed {
+                        out.queue(SetBackgroundColor(Color::Rgb {
+                            r: c.bg_color.r,
+                            g: c.bg_color.g,
+                            b: c.bg_color.b,
+                        }))?;
+                        active_bg_color = Some(c.bg_color);
+                    }
                 }
                 self.row_buffer.push(c.char);
             }
