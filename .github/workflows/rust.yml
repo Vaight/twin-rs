@@ -1,20 +1,23 @@
 name: rust make binary
-
 on:
   push:
-    branches: [ "master" ]
+    branches: ["master"]
   pull_request:
-    branches: [ "master" ]
+    branches: ["master"]
 env:
   CARGO_TERM_COLOR: always
 jobs:
   build-and-test:
-    runs-on: alpine-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: cargo build --verbose
-      - run: cargo test --verbose
-      - uses: actions/upload-artifact@v4
-  with:
-    name: twin-rs
-    path: target/debug/twin-rs
+      - name: Build
+        run: cargo build --verbose
+      - name: Test
+        run: cargo test --verbose
+      - name: Upload bin
+        uses: actions/upload-artifact@v4
+        with:
+          name: twin-rs
+          path: target/debug/twin-rs
+          if-no-files-found: error
