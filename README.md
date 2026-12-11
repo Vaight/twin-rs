@@ -1,5 +1,5 @@
 # <p align="center">TWIN</p>
-<p align="center">(T)erminal (WIN)dows &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; <b>Prototype 0.0.3</b> &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; NO-AI  &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; Vaight</p><hr>
+<p align="center">(T)erminal (WIN)dows &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; <b>Prototype 0.0.4</b> &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; NO-AI  &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; Vaight</p><hr>
 
 ### General Info...
 
@@ -29,6 +29,7 @@ As of right now, these are working:
 - ESC to close instead of CTRL+C force quit
 - basic api prototype, with `/api/status`, `/api/tick`, and `/api/winct` to grab values from runtime
 - actually made the renderer and window manager thread safe instead of just implementing it in main
+- added simple taskbar that shows window groups and shows uuids on hover. also added a new dummy window to demonstrate it
 <br><br>
 
 ...And these don't work yet:

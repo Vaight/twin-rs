@@ -97,7 +97,7 @@ impl Renderer {
         self.linebuffer.fill(TMPBGCHAR);
         let tmptck = self.tickref;
         self.header_text.string =
-            format!("twin-rs prototype 0.0.3 - {width}x{height} term - {tmptck} ticks - api http://0.0.0.0:42069").to_string();
+            format!("twin-rs prototype 0.0.4 - {width}x{height} term - {tmptck} ticks - api http://0.0.0.0:42069").to_string();
         self.header_text.pos = Point {
             x: width / 2 - get_text_length(&self.header_text) / 2,
             y: 0,
