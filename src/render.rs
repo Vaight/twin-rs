@@ -61,6 +61,7 @@ pub struct Renderer {
     pipeline: Vec<RenderObj>,
     linebuffer: Linebuffer,
     header_text: Text,
+    taskbar_bg: Rect,
 }
 
 impl Renderer {
@@ -73,6 +74,12 @@ impl Renderer {
                 string: "".to_string(),
                 color: ColorRGB::WHITE,
                 bg_color: ColorRGB::BLACK,
+            },
+            taskbar_bg: Rect {
+                start: Point { x: 0, y: 0 },
+                end: Point { x: 0, y: 0 },
+                color: ColorRGB::BLACK,
+                bg_color: ColorRGB::new(15, 15, 15),
             },
             pipeline: Vec::new(),
             linebuffer: Linebuffer::new(width, height),
@@ -96,7 +103,15 @@ impl Renderer {
             y: 0,
         };
         draw_text(&mut self.linebuffer, &self.header_text);
-
+        self.taskbar_bg.start = Point {
+            x: 0,
+            y: height - 1,
+        };
+        self.taskbar_bg.end = Point {
+            x: width - 1,
+            y: height - 1,
+        };
+        draw_rect(&mut self.linebuffer, &self.taskbar_bg);
         for render_obj in &self.pipeline {
             match render_obj {
                 RenderObj::Point(p) => draw_point(&mut self.linebuffer, p),
